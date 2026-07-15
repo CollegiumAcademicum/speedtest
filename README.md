@@ -15,6 +15,13 @@ Run the bootstrap script — it clones the repo, sets up the systemd service, an
 curl -fsSL https://raw.githubusercontent.com/CollegiumAcademicum/speedtest/main/setup.sh | bash
 ```
 
+Then create the `.env` file and set a password for the results page:
+
+```bash
+cp ~/speedtest/.env.example ~/speedtest/.env
+nano ~/speedtest/.env   # set SPEEDTEST_PASSWORD
+```
+
 Then pull the image and start:
 
 ```bash
@@ -35,7 +42,14 @@ ln -s /srv/containers/www/home/speedtest ~/speedtest
 cd ~/speedtest
 ```
 
-### 2. Install the systemd service
+### 2. Configure
+
+```bash
+cp .env.example .env
+nano .env   # set SPEEDTEST_PASSWORD
+```
+
+### 3. Install the systemd service
 
 ```bash
 sudo cp speedtest.service        /etc/systemd/system/
@@ -46,7 +60,7 @@ sudo systemctl enable speedtest.service
 sudo systemctl enable --now speedtest-update.timer
 ```
 
-### 3. Start
+### 4. Start
 
 ```bash
 ./start.sh
@@ -84,6 +98,7 @@ podman compose pull && ./start.sh
 ├── speedtest.service           # systemd unit (installed by setup.sh)
 ├── speedtest-update.service    # pulls latest image and restarts
 ├── speedtest-update.timer      # fires nightly at 03:00
+├── .env.example                # copy to .env and fill in SPEEDTEST_PASSWORD
 ├── setup.sh                    # bootstrap script for fresh servers
 ├── start.sh
 └── stop.sh
