@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/YOUR_ORG/speedtest/main/setup.sh | bash
 set -euo pipefail
 
-REPO_URL="https://github.com/YOUR_ORG/speedtest.git"
+REPO_URL="https://github.com/CollegiumAcademicum/speedtest.git"
 INSTALL_DIR="/srv/containers/www/home/speedtest"
 LINK_DIR="$HOME/speedtest"
 SERVICE_NAME="speedtest"
