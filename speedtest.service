@@ -1,0 +1,15 @@
+[Unit]
+Description=LibreSpeed speedtest server
+Requires=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/containers/www/home/speedtest
+ExecStart=/usr/bin/podman compose up -d
+ExecStop=/usr/bin/podman compose down
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

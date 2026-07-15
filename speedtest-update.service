@@ -1,0 +1,9 @@
+[Unit]
+Description=Update LibreSpeed image
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/containers/www/home/speedtest
+ExecStart=/usr/bin/podman compose pull
+ExecStart=/usr/bin/systemctl restart speedtest.service

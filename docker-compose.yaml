@@ -1,0 +1,14 @@
+services:
+  speedtest:
+    image: lscr.io/linuxserver/librespeed:latest
+    labels:
+      io.containers.autoupdate: registry
+    environment:
+      - MODE=standalone
+    networks:
+      - www
+    restart: unless-stopped
+
+networks:
+  www:
+    external: true
