@@ -1,10 +1,17 @@
 services:
   speedtest:
     image: lscr.io/linuxserver/librespeed:latest
+    container_name: librespeed
     labels:
       io.containers.autoupdate: registry
     environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Berlin
       - MODE=standalone
+      - PASSWORD=${SPEEDTEST_PASSWORD}
+    volumes:
+      - ./data/config:/config:z
     networks:
       - www
     restart: unless-stopped
