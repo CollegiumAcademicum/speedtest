@@ -12,6 +12,7 @@ services:
       - PASSWORD=${SPEEDTEST_PASSWORD}
     volumes:
       - ./data/config:/config:z
+      - ./www/index.html:/app/www/public/index.html:ro,z
     networks:
       - www
     restart: unless-stopped

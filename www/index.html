@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, user-scalable=no" />
+<meta charset="UTF-8" />
+<link rel="icon" href="https://collegiumacademicum.de/img/logo-small.png">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script type="text/javascript" src="speedtest.js"></script>
+<script type="text/javascript">
+function I(i){return document.getElementById(i);}
+var s=new Speedtest();
+s.setParameter("telemetry_level","basic");
+s.setParameter("xhr_dlMultistream", 3);
+s.setParameter("xhr_multistreamDelay", 0);
+var meterBk=/Trident.*rv:(\d+\.\d+)/i.test(navigator.userAgent)?"#EAEAEA":"#80808040";
+var dlColor="#35ADA4", ulColor="#2f9991";
+var progColor=meterBk;
+function drawMeter(c,amount,bk,fg,progress,prog){
+    var ctx=c.getContext("2d");
+    var dp=window.devicePixelRatio||1;
+    var cw=c.clientWidth*dp, ch=c.clientHeight*dp;
+    var sizScale=ch*0.0055;
+    if(c.width==cw&&c.height==ch){
+        ctx.clearRect(0,0,cw,ch);
+    }else{
+        c.width=cw;
+        c.height=ch;
+    }
+    ctx.beginPath();
+    ctx.strokeStyle=bk;
+    ctx.lineWidth=12*sizScale;
+    ctx.arc(c.width/2,c.height-58*sizScale,c.height/1.8-ctx.lineWidth,-Math.PI*1.1,Math.PI*0.1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle=fg;
+    ctx.lineWidth=12*sizScale;
+    ctx.arc(c.width/2,c.height-58*sizScale,c.height/1.8-ctx.lineWidth,-Math.PI*1.1,amount*Math.PI*1.2-Math.PI*1.1);
+    ctx.stroke();
+    if(typeof progress !== "undefined"){
+        ctx.fillStyle=prog;
+        ctx.fillRect(c.width*0.3,c.height-16*sizScale,c.width*0.4*progress,4*sizScale);
+    }
+}
+function mbpsToAmount(s){
+    return 1-(1/(Math.pow(1.3,Math.sqrt(s))));
+}
+function format(d){
+    d=Number(d);
+    if(d<10) return d.toFixed(2);
+    if(d<100) return d.toFixed(1);
+    return d.toFixed(0);
+}
+var uiData=null;
+function startStop(){
+    if(s.getState()==3){
+        s.abort();
+        data=null;
+        I("startStopBtn").className="ca-button";
+        I("startStopBtn").textContent="Start";
+        initUI();
+    }else{
+        I("startStopBtn").className="ca-button running";
+        I("startStopBtn").textContent="Abbrechen";
+        I("shareArea").style.display="none";
+        s.onupdate=function(data){ uiData=data; };
+        s.onend=function(aborted){
+            I("startStopBtn").className="ca-button";
+            I("startStopBtn").textContent="Start";
+            updateUI(true);
+            if(!aborted){
+                try{
+                    var testId=uiData.testId;
+                    if(testId!=null){
+                        var shareURL=window.location.href.substring(0,window.location.href.lastIndexOf("/"))+"/results/?id="+testId;
+                        I("resultsImg").src=shareURL;
+                        I("resultsURL").value=shareURL;
+                        I("testId").innerHTML=testId;
+                        I("shareArea").style.display="";
+                    }
+                }catch(e){}
+            }
+        };
+        s.start();
+    }
+}
+function updateUI(forced){
+    if(!forced&&s.getState()!=3) return;
+    if(uiData==null) return;
+    var status=uiData.testState;
+    I("ip").textContent=uiData.clientIp;
+    I("dlText").textContent=(status==1&&uiData.dlStatus==0)?"...":format(uiData.dlStatus);
+    drawMeter(I("dlMeter"),mbpsToAmount(Number(uiData.dlStatus*(status==1?oscillate():1))),meterBk,dlColor,Number(uiData.dlProgress),progColor);
+    I("ulText").textContent=(status==3&&uiData.ulStatus==0)?"...":format(uiData.ulStatus);
+    drawMeter(I("ulMeter"),mbpsToAmount(Number(uiData.ulStatus*(status==3?oscillate():1))),meterBk,ulColor,Number(uiData.ulProgress),progColor);
+    I("pingText").textContent=format(uiData.pingStatus);
+    I("jitText").textContent=format(uiData.jitterStatus);
+}
+function oscillate(){ return 1+0.02*Math.sin(Date.now()/100); }
+window.requestAnimationFrame=window.requestAnimationFrame||window.webkitRequestAnimationFrame||window.mozRequestAnimationFrame||window.msRequestAnimationFrame||(function(callback,element){setTimeout(callback,1000/60);});
+function frame(){ requestAnimationFrame(frame); updateUI(); }
+frame();
+function initUI(){
+    drawMeter(I("dlMeter"),0,meterBk,dlColor,0);
+    drawMeter(I("ulMeter"),0,meterBk,ulColor,0);
+    I("dlText").textContent="";
+    I("ulText").textContent="";
+    I("pingText").textContent="";
+    I("jitText").textContent="";
+    I("ip").textContent="";
+}
+</script>
+<style>
+:root {
+  --ca-teal: #35ADA4;
+  --ca-teal-dark: #2f9991;
+  --ca-text: #363636;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: 'Source Sans 3', sans-serif;
+  background: #fcfcfc;
+  color: var(--ca-text);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.ca-navbar {
+  background: white;
+  border-bottom: 3px solid var(--ca-teal);
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 64px;
+}
+.ca-navbar-logo img { height: 36px; display: block; }
+.ca-navbar-title { font-size: 1.1rem; font-weight: 700; color: var(--ca-teal); }
+.ca-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.5rem 3rem;
+}
+.ca-card {
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+  padding: 2rem;
+  width: 100%;
+  max-width: 600px;
+  text-align: center;
+}
+.ca-button {
+  display: inline-block;
+  background: var(--ca-teal);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 0.65rem 2rem;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 1.5rem;
+}
+.ca-button:hover { background: var(--ca-teal-dark); }
+.ca-button.running { background: #c0392b; }
+.ca-button.running:hover { background: #a93226; }
+.testGroup {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.testArea {
+  display: inline-block;
+  width: 14em;
+  height: 11em;
+  position: relative;
+}
+.testArea2 {
+  display: inline-block;
+  width: 10em;
+  height: 6em;
+  text-align: center;
+}
+.testName {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7a7a7a;
+  margin-bottom: 0.25rem;
+}
+.testArea .testName {
+  position: absolute;
+  top: 0.1em; left: 0;
+  width: 100%;
+  z-index: 9;
+}
+.meterText {
+  font-size: 2.2em;
+  font-weight: 700;
+  color: var(--ca-text);
+}
+.meterText:empty::before { content: "0.00"; color: #dbdbdb; }
+.testArea .meterText {
+  position: absolute;
+  bottom: 1.6em; left: 0;
+  width: 100%;
+  z-index: 9;
+}
+.unit {
+  font-size: 0.8rem;
+  color: #7a7a7a;
+  font-weight: 600;
+}
+.testArea .unit {
+  position: absolute;
+  bottom: 2.1em; left: 0;
+  width: 100%;
+  z-index: 9;
+}
+.testArea canvas {
+  position: absolute;
+  top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 1;
+}
+#ipArea {
+  font-size: 0.85rem;
+  color: #7a7a7a;
+  margin-top: 0.5rem;
+}
+#shareArea {
+  margin-top: 1.5rem;
+  text-align: left;
+}
+#shareArea h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--ca-teal);
+}
+#shareArea input[type=text] {
+  width: 100%;
+  border: 1px solid #dbdbdb;
+  border-radius: 4px;
+  padding: 0.5rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--ca-text);
+  background: #fcfcfc;
+}
+#shareArea img { width: 100%; height: auto; margin-top: 0.5rem; border-radius: 4px; }
+#privacyPolicy {
+  position: fixed;
+  top: 2em; bottom: 2em; left: 2em; right: 2em;
+  overflow-y: auto;
+  background: white;
+  border-radius: 6px;
+  box-shadow: 0 0 3em 1em rgba(0,0,0,0.2);
+  z-index: 999999;
+  text-align: left;
+  padding: 2rem;
+}
+#privacyPolicy h2 { color: var(--ca-teal); }
+a.privacy {
+  display: block;
+  font-size: 0.8rem;
+  color: #7a7a7a;
+  text-align: center;
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+a.privacy:hover { color: var(--ca-teal); }
+.ca-footer {
+  background: white;
+  border-top: 3px solid var(--ca-teal);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.ca-footer-logo img { height: 28px; opacity: 0.7; }
+.ca-footer-email { font-size: 0.82rem; color: #7a7a7a; }
+.ca-footer-links { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+.ca-footer-links a {
+  font-size: 0.82rem; color: white; background: var(--ca-teal);
+  border-radius: 4px; padding: 3px 10px; text-decoration: none; font-weight: 600;
+}
+.ca-footer-links a:hover { background: var(--ca-teal-dark); }
+@media (max-width: 480px) {
+  .ca-card { padding: 1rem; }
+  .testArea { width: 11em; height: 9em; }
+  .testArea2 { width: 8em; }
+  .ca-footer { flex-direction: column; align-items: flex-start; }
+}
+</style>
+<title>Speedtest — Collegium Academicum</title>
+</head>
+<body>
+
+<nav class="ca-navbar">
+  <a class="ca-navbar-logo" href="/">
+    <img src="https://collegiumacademicum.de/img/logo-small.png" alt="Collegium Academicum">
+  </a>
+  <span class="ca-navbar-title">Speedtest</span>
+</nav>
+
+<div class="ca-main">
+  <div class="ca-card">
+    <div id="startStopBtn" class="ca-button" onclick="startStop()">Start</div>
+    <a class="privacy" href="#" onclick="I('privacyPolicy').style.display=''">Datenschutz</a>
+
+    <div class="testGroup">
+      <div class="testArea2">
+        <div class="testName">Ping</div>
+        <div id="pingText" class="meterText"></div>
+        <div class="unit">ms</div>
+      </div>
+      <div class="testArea2">
+        <div class="testName">Jitter</div>
+        <div id="jitText" class="meterText"></div>
+        <div class="unit">ms</div>
+      </div>
+    </div>
+
+    <div class="testGroup">
+      <div class="testArea">
+        <div class="testName">Download</div>
+        <canvas id="dlMeter"></canvas>
+        <div id="dlText" class="meterText"></div>
+        <div class="unit">Mbps</div>
+      </div>
+      <div class="testArea">
+        <div class="testName">Upload</div>
+        <canvas id="ulMeter"></canvas>
+        <div id="ulText" class="meterText"></div>
+        <div class="unit">Mbps</div>
+      </div>
+    </div>
+
+    <div id="ipArea"><span id="ip"></span></div>
+
+    <div id="shareArea" style="display:none">
+      <h3>Ergebnis teilen</h3>
+      <p style="font-size:0.85rem;color:#7a7a7a;">Test-ID: <span id="testId"></span></p>
+      <input type="text" value="" id="resultsURL" readonly onclick="this.select();document.execCommand('copy');alert('Link kopiert')"/>
+      <img src="" id="resultsImg" />
+    </div>
+  </div>
+</div>
+
+<footer class="ca-footer">
+  <div class="ca-footer-logo">
+    <img src="https://collegiumacademicum.de/img/logo-small.png" alt="Collegium Academicum">
+  </div>
+  <span class="ca-footer-email">kontakt@collegiumacademicum.de</span>
+  <div class="ca-footer-links">
+    <a href="https://collegiumacademicum.de/impressum" target="_blank">Impressum</a>
+    <a href="https://collegiumacademicum.de/datenschutz" target="_blank">Datenschutz</a>
+    <a href="https://github.com/librespeed/speedtest" target="_blank">LibreSpeed</a>
+  </div>
+</footer>
+
+<div id="privacyPolicy" style="display:none">
+  <h2>Datenschutz</h2>
+  <p>Dieser Speedtest-Server hat Telemetrie aktiviert.</p>
+  <h4>Welche Daten werden erfasst</h4>
+  <p>Am Ende des Tests werden folgende Daten gespeichert:</p>
+  <ul>
+    <li>Test-ID</li>
+    <li>Testzeitpunkt</li>
+    <li>Testergebnisse (Download, Upload, Ping, Jitter)</li>
+    <li>IP-Adresse</li>
+    <li>ISP-Informationen</li>
+    <li>Ungefährer Standort (aus IP-Adresse, kein GPS)</li>
+    <li>Browser und Sprache</li>
+    <li>Testprotokoll (ohne personenbezogene Daten)</li>
+  </ul>
+  <h4>Wie die Daten verwendet werden</h4>
+  <p>Die Daten dienen zur Verbesserung des Dienstes. Es werden keine personenbezogenen Daten an Dritte weitergegeben.</p>
+  <h4>Daten löschen</h4>
+  <p>Für Löschanfragen bitte die Test-ID oder IP-Adresse an die Webadmin übermitteln.</p>
+  <br>
+  <a class="privacy" href="#" onclick="I('privacyPolicy').style.display='none'">Schließen</a>
+</div>
+
+<script type="text/javascript">setTimeout(function(){initUI()},100);</script>
+</body>
+</html>
