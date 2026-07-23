@@ -70,13 +70,46 @@ sudo systemctl enable --now speedtest-update.timer
 
 ## Reverse proxy
 
-The container listens on port 80 and is attached to the external `www` network. Point your reverse proxy at the container name `speedtest`. Example Caddy snippet:
+The container listens on port 80 and is attached to the external `www` network.
+
+### Caddy
+
+Point Caddy at the container name `librespeed`. The `flush_interval -1` ensures the garbage data is streamed immediately rather than buffered:
 
 ```
 speedtest.example.com {
-    reverse_proxy speedtest:80
+    reverse_proxy http://librespeed:80 {
+        flush_interval -1
+    }
 }
 ```
+
+**HTTP/2 and throughput:** Caddy's HTTP/2 flow control significantly limits download speeds for large transfers like speedtests. On the www host, H2 was disabled globally in `/srv/containers/www/etc/Caddyfile` to achieve acceptable results (~180 Mbps vs ~80 Mbps with H2):
+
+```
+{
+    debug
+    servers {
+        protocols h1
+    }
+}
+```
+
+This has no practical impact on the other services behind the same Caddy instance (all simple low-traffic internal tools with minimal assets).
+
+### ca-ingress (nginx stream)
+
+Add to both `map` blocks in `/etc/nginx/nginx.conf` on ca-ingress:
+
+```nginx
+# stream block (HTTPS passthrough)
+speedtest.ca-hd.de www.intranet.ca-hd.de:443;
+
+# http block (HTTP redirect)
+speedtest.ca-hd.de www.intranet.ca-hd.de:80;
+```
+
+Reload: `podman exec <nginx-container> nginx -t && podman exec <nginx-container> nginx -s reload`
 
 ---
 
