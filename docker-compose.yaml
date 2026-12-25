@@ -2,8 +2,6 @@ services:
   speedtest:
     image: lscr.io/linuxserver/librespeed:latest
     container_name: librespeed
-    labels:
-      io.containers.autoupdate: registry
     environment:
       - PUID=1000
       - PGID=1000
