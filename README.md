@@ -88,7 +88,6 @@ speedtest.example.com {
 
 ```
 {
-    debug
     servers {
         protocols h1
     }
@@ -97,19 +96,28 @@ speedtest.example.com {
 
 This has no practical impact on the other services behind the same Caddy instance (all simple low-traffic internal tools with minimal assets).
 
+Don't turn on `debug` there: it logs every request in detail.
+
 ### ca-ingress (nginx stream)
 
-Add to both `map` blocks in `/etc/nginx/nginx.conf` on ca-ingress:
+Edit the config on ca-ingress with `sudo ingress-edit` (from the `ca_intranet` repo, `deploy/ca-ingress/`). It checks the config, keeps a backup and reloads nginx.
+
+The speedtest is only reachable from inside (`10.0.0.0/8`), so its routes are not in the normal host maps but in these:
 
 ```nginx
-# stream block (HTTPS passthrough)
-speedtest.ca-hd.de www.intranet.ca-hd.de:443;
+# stream block, map "$intranet_ok:$ssl_preread_server_name" $upstream_https
+"1:speedtest.ca-hd.de" www.intranet.ca-hd.de:443;
 
-# http block (HTTP redirect)
-speedtest.ca-hd.de www.intranet.ca-hd.de:80;
+# stream block, map "$intranet_ok:$ssl_preread_server_name" $send_proxy
+# (passes on the client address; the Caddy on www accepts it)
+"1:speedtest.ca-hd.de" 1;
+
+# http block, map "$intranet_ok:$host:$request_uri" (the second line lets Let's Encrypt in from outside)
+"~^1:speedtest\.ca-hd\.de:"                              www.intranet.ca-hd.de:80;
+"~^0:speedtest\.ca-hd\.de:/\.well-known/acme-challenge/" www.intranet.ca-hd.de:80;
 ```
 
-Reload: `podman exec <nginx-container> nginx -t && podman exec <nginx-container> nginx -s reload`
+Visitors from outside get the external `ca-hd.de` server instead.
 
 ---
 
